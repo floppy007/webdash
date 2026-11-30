@@ -291,6 +291,11 @@ function dockerFirstPrivatePort(array $ports): ?int {
     return null;
 }
 
+function dockerLabelIsTrue($value): bool {
+    if ($value === null) return false;
+    return in_array(strtolower(trim((string)$value)), ['true', '1', 'yes', 'on'], true);
+}
+
 function dockerTraefikRouteUrl(array $labels): string {
     foreach ($labels as $key => $value) {
         if (!preg_match('/^traefik\.http\.routers\.([^.]+)\.rule$/', $key, $m)) continue;
@@ -405,8 +410,8 @@ function discoverDockerContainers(): array {
     $projects = [];
     foreach ($containers as $c) {
         $labels = $c['Labels'] ?? [];
-        // Skip containers with webdash.hidden label
-        if (!empty($labels['webdash.hidden'])) continue;
+        // Skip containers with webdash.hidden=true/1/yes/on (Groß-/Kleinschreibung egal)
+        if (dockerLabelIsTrue($labels['webdash.hidden'] ?? null)) continue;
         // Container name (strip leading /)
         $rawName = ltrim(($c['Names'][0] ?? ''), '/');
         $name = $labels['webdash.name'] ?? $rawName;

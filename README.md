@@ -121,13 +121,37 @@ docker run -d \
 | `webdash.scheme` | `http` oder `https` für `webdash.host` / `webdash.port` |
 | `webdash.path` | Optionaler Pfad, z.B. `/app` |
 | `webdash.port` | Expliziter Ziel-Port statt Auto-Erkennung |
-| `webdash.hidden` | `true` = Container im Dashboard ausblenden |
+| `webdash.hidden` | Container im Dashboard ausblenden bei `true`, `1`, `yes` oder `on` (Groß- und Kleinschreibung egal). Jeder andere Wert, auch `false` oder `0`, blendet nicht aus |
 
 Hinweise:
 
-- Ohne `webdash.url` oder `webdash.host` verlinkt webdash nur veröffentlichte Host-Ports.
+- Ohne `webdash.url`, `webdash.host` oder Traefik-Router-Label verlinkt webdash nur veröffentlichte Host-Ports.
 - Nicht veröffentlichte interne Container-Ports werden standardmäßig nicht mehr verlinkt, weil der Browser sie meist nicht erreicht.
-- Bei Reverse-Proxy- oder Domain-Setups `webdash.url` oder `webdash.host` setzen.
+- Bei Reverse-Proxy- oder Domain-Setups `webdash.url` oder `webdash.host` setzen. Hinter Traefik reichen meist die vorhandenen Router-Labels (siehe unten).
+
+Reihenfolge der Link-Ermittlung: `webdash.url`, dann `webdash.host` (mit `webdash.port`, `webdash.scheme`, `webdash.path`), dann Traefik-Router-Label, dann `webdash.port`, dann der erste veröffentlichte Host-Port, zuletzt interne Container-Ports (nur mit `WEBDASH_DOCKER_ALLOW_PRIVATE_PORTS=true`).
+
+##### Traefik-Labels
+
+Hat ein Container Traefik-Router-Labels und weder `webdash.url` noch `webdash.host`, baut webdash den Link aus der Router-Regel:
+
+```bash
+docker run -d \
+  --label 'traefik.http.routers.meineapp.rule=Host(`app.example.com`) && PathPrefix(`/app`)' \
+  --label traefik.http.routers.meineapp.entrypoints=websecure \
+  --label traefik.http.routers.meineapp.tls=true \
+  nginx
+```
+
+Ergibt den Link `https://app.example.com/app`.
+
+| Label | Auswertung |
+|---|---|
+| `traefik.http.routers.<name>.rule` | ``Host(`...`)`` liefert den Host. Bei mehreren `Host(...)` in einer Regel (z. B. mit `\|\|`) gilt das erste. Mehrere Hosts in einem einzigen `Host(...)` erkennt webdash nicht. Regeln ohne `Host(...)` werden übersprungen. ``PathPrefix(`...`)`` wird als Pfad angehängt, `/` allein ergibt keinen Pfad |
+| `traefik.http.routers.<name>.tls` | `true` (Groß- und Kleinschreibung egal) ergibt `https` |
+| `traefik.http.routers.<name>.entrypoints` | Enthält der Wert `websecure`, ergibt das ebenfalls `https`; sonst `http` |
+
+Hat ein Container mehrere Router, gilt der erste mit `Host(...)` in der Reihenfolge, in der die Docker-API die Labels liefert. Andere Regelteile (z. B. `HostRegexp`, `Path`, `Headers`) und Ports aus Traefik-Services wertet webdash nicht aus. Für einen bestimmten Router oder Port `webdash.url` setzen.
 
 #### Variante 2: Installations-Wizard (Bare-Metal)
 
@@ -302,13 +326,37 @@ docker run -d \
 | `webdash.scheme` | `http` or `https` for `webdash.host` / `webdash.port` |
 | `webdash.path` | Optional path, e.g. `/app` |
 | `webdash.port` | Explicit target port instead of auto-detection |
-| `webdash.hidden` | `true` = hide container in dashboard |
+| `webdash.hidden` | Hides the container in the dashboard for `true`, `1`, `yes` or `on` (case-insensitive). Any other value, including `false` or `0`, does not hide it |
 
 Notes:
 
-- Without `webdash.url` or `webdash.host`, webdash only links published host ports.
+- Without `webdash.url`, `webdash.host` or a Traefik router label, webdash only links published host ports.
 - Non-published internal container ports are no longer linked by default, because the browser usually cannot reach them.
-- Reverse proxy or domain-based setups should set `webdash.url` or `webdash.host`.
+- Reverse proxy or domain-based setups should set `webdash.url` or `webdash.host`. Behind Traefik, the existing router labels are usually enough (see below).
+
+Link resolution order: `webdash.url`, then `webdash.host` (with `webdash.port`, `webdash.scheme`, `webdash.path`), then Traefik router labels, then `webdash.port`, then the first published host port, and finally internal container ports (only with `WEBDASH_DOCKER_ALLOW_PRIVATE_PORTS=true`).
+
+##### Traefik labels
+
+If a container has Traefik router labels and neither `webdash.url` nor `webdash.host`, webdash builds the link from the router rule:
+
+```bash
+docker run -d \
+  --label 'traefik.http.routers.myapp.rule=Host(`app.example.com`) && PathPrefix(`/app`)' \
+  --label traefik.http.routers.myapp.entrypoints=websecure \
+  --label traefik.http.routers.myapp.tls=true \
+  nginx
+```
+
+This results in the link `https://app.example.com/app`.
+
+| Label | How it is used |
+|---|---|
+| `traefik.http.routers.<name>.rule` | ``Host(`...`)`` provides the host. If a rule contains several `Host(...)` (e.g. joined with `\|\|`), the first one is used. Several hosts inside a single `Host(...)` are not recognized. Rules without `Host(...)` are skipped. ``PathPrefix(`...`)`` is appended as the path; `/` alone adds no path |
+| `traefik.http.routers.<name>.tls` | `true` (case-insensitive) results in `https` |
+| `traefik.http.routers.<name>.entrypoints` | If the value contains `websecure`, that also results in `https`; otherwise `http` |
+
+If a container has several routers, the first one with `Host(...)` wins, in the order the Docker API returns the labels. Other rule parts (e.g. `HostRegexp`, `Path`, `Headers`) and ports from Traefik services are not evaluated. Set `webdash.url` to pick a specific router or port.
 
 #### Option 2: Installation wizard (bare metal)
 
