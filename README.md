@@ -8,9 +8,9 @@
 
 # webdash
 
-Selbstgehostetes Server-Dashboard als einzelne PHP-Datei, nativ oder als Docker-Container.
+Selbstgehostetes Server-Dashboard in PHP, nativ oder als Docker-Container. Die Anwendung steckt in `.dashboard/app.php`; die `index.php` im Webroot lädt sie nur.
 
-Self-hosted server dashboard in a single PHP file, native or as a Docker container.
+Self-hosted server dashboard in PHP, native or as a Docker container. The application lives in `.dashboard/app.php`; the `index.php` in the web root only loads it.
 
 ## Screenshots
 
@@ -309,14 +309,6 @@ Notes:
 - Without `webdash.url` or `webdash.host`, webdash only links published host ports.
 - Non-published internal container ports are no longer linked by default, because the browser usually cannot reach them.
 - Reverse proxy or domain-based setups should set `webdash.url` or `webdash.host`.
-
-| Label | Description |
-|---|---|
-| `webdash.name` | Display name (instead of container name) |
-| `webdash.icon` | Emoji icon (default: 🐳) |
-| `webdash.description` | Description text |
-| `webdash.url` | Custom URL (`{HOST_IP}` is replaced) |
-| `webdash.hidden` | `true` = hide container from dashboard |
 
 #### Option 2: Installation wizard (bare metal)
 
