@@ -301,11 +301,12 @@ function dockerTraefikRouteUrl(array $labels): string {
         if (!preg_match('/^traefik\.http\.routers\.([^.]+)\.rule$/', $key, $m)) continue;
         $router = $m[1];
         $rule = (string)$value;
-        if (!preg_match('/Host\(`([^`]+)`\)/', $rule, $hostMatch)) continue;
+        // Host(`a`) und Host(`a`, `b`) (Traefik v2/v3) sowie Host(`a,b`) (v1); erster Host gilt
+        if (!preg_match('/\bHost\(\s*`([^`]+)`(?:\s*,\s*`[^`]*`)*\s*\)/', $rule, $hostMatch)) continue;
         $host = trim(explode(',', $hostMatch[1])[0] ?? '');
         if ($host === '') continue;
         $path = '';
-        if (preg_match('/PathPrefix\(`([^`]+)`\)/', $rule, $pathMatch)) {
+        if (preg_match('/\bPathPrefix\(\s*`([^`]+)`(?:\s*,\s*`[^`]*`)*\s*\)/', $rule, $pathMatch)) {
             $path = '/' . ltrim($pathMatch[1], '/');
         }
         $tls = strtolower((string)($labels["traefik.http.routers.$router.tls"] ?? ''));
